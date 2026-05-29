@@ -1,0 +1,45 @@
+services:
+  http-server-projeto-korp:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: http-server-projeto-korp
+    networks:
+      - korp_network
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx-proxy
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx:/etc/nginx/conf.d
+    networks:
+      - korp_network
+    depends_on:
+      - http-server-projeto-korp
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - korp_network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/http-server-projeto-korp-dashboard.json:/var/lib/grafana/dashboards/dashboard.json
+    networks:
+      - korp_network
+
+networks:
+  korp_network:
+    driver: bridge

@@ -1,0 +1,53 @@
+---
+- name: Provisionamento Completo do Desafio Korp (Ambiente Local)
+  hosts: servers
+  become: no
+  vars:
+    # Define caminhos estáticos e seguros baseados na sua estrutura real
+    base_dir: "/home/rogerio/projeto-korp"
+    project_path: "/home/rogerio/projeto-korp/build-local"
+
+  tasks:
+    - name: 1. Garantir que o diretório de build existe e está limpo
+      file:
+        path: "{{ project_path }}"
+        state: directory
+        mode: '0755'
+
+    - name: 2. Copiar o arquivo docker-compose.yml para a pasta de build
+      copy:
+        src: "{{ base_dir }}/docker-compose.yml"
+        dest: "{{ project_path }}/docker-compose.yml"
+        mode: '0644'
+
+    - name: 3. Sincronizar as pastas de configuração e aplicação para a pasta de build
+      copy:
+        src: "{{ base_dir }}/{{ item }}"
+        dest: "{{ project_path }}/"
+        mode: '0755'
+      loop:
+        - "app"
+        - "nginx"
+        - "prometheus"
+        - "grafana"
+
+    - name: 4. Executar Build e Subir o Ambiente via Docker Compose
+      command: "docker compose up -d --build"
+      args:
+        chdir: "{{ project_path }}"
+
+    - name: 5. Aguardar o provisionamento e inicialização dos serviços (10s)
+      pause:
+        seconds: 10
+
+    - name: 6. Validar funcionamento do serviço via requisição HTTP (Proxy Reverso)
+      uri:
+        url: "http://localhost:80/projeto-korp"
+        method: GET
+        return_content: yes
+        status_code: 200
+      register: curl_response
+
+    - name: 7. Exibir a resposta da aplicação no console do Ansible
+      debug:
+        msg: "Resposta JSON recebida com sucesso: {{ curl_response.content }}"
