@@ -1,0 +1,62 @@
+COMO EXECUTAR O PROJETO - PASSO A PASSO
+
+Este guia descreve de forma objetiva como clonar, executar e validar a stack completa do projeto utilizando a automação desenvolvida com o Ansible.
+
+===============================================================================
+1. PRÉ-REQUISITOS DO AMBIENTE
+===============================================================================
+Antes de iniciar, garanta que o seu ambiente (WSL2 / Ubuntu ou Linux Nativo) possui as seguintes ferramentas instaladas:
+
+* Docker e Docker Compose V2
+* Ansible
+
+*Nota: Certifique-se de que o seu utilizador local tem permissão para rodar comandos Docker sem a necessidade de 'sudo' (adicionado ao grupo 'docker').*
+
+===============================================================================
+2. PASSO A PASSO PARA EXECUÇÃO
+===============================================================================
+
+Passo 1: Aceder ao diretório do projeto
+Abra o seu terminal e navegue até à pasta raiz onde o projeto está guardado:
+$ cd ~/projeto-korp
+
+Passo 2: Executar o Provisionamento com Ansible Playbook
+Execute o comando abaixo para limpar os caches antigos, sincronizar as configurações e subir todos os containers de forma totalmente automatizada:
+$ ansible-playbook -i ansible/inventory.ini ansible/playbook.yml
+
+===============================================================================
+3. O QUE O ANSIBLE FAZ AUTOMATICAMENTE?
+===============================================================================
+O Playbook executa todo o fluxo de engenharia de forma sequencial:
+1. Limpa o diretório temporário de build local (~/projeto-korp/build-local).
+2. Sincroniza os códigos fonte da aplicação Go, arquivos de configuração do NGINX, Prometheus e Grafana.
+3. Dispara o build isolado do Docker Compose, ignorando caches corrompidos.
+4. Aguarda o tempo seguro de warm-up (10 segundos) para inicialização dos serviços.
+5. Realiza um teste automatizado via 'curl' no Proxy Reverso para validar se o retorno JSON está íntegro e exibe o resultado diretamente no terminal.
+
+===============================================================================
+4. ENDPOINTS PARA VALIDAÇÃO MANUAL
+===============================================================================
+Assim que o Ansible finalizar com sucesso (failed=0), os seguintes serviços estarão disponíveis imediatamente no seu navegador:
+
+* Aplicação API (Via Proxy NGINX na porta 80):
+  -> http://localhost:80/projeto-korp
+  -> Retorno esperado: {"nome":"Projeto Korp","horario":"2026-05-28T18:06:35Z"}
+
+* Painel do Prometheus:
+  -> http://localhost:9090
+  -> Validação: Aceda a Status -> Targets e confirme se o endpoint da aplicação Go está com o estado "UP" (Verde).
+
+* Painel de Gráficos do Grafana:
+  -> http://localhost:3000
+  -> Acesso: Credenciais padrão (admin / admin). O dashboard customizado já estará pré-carregados automaticamente via provisionamento.
+
+===============================================================================
+5. COMO PARAR OS SERVIÇOS
+===============================================================================
+Se precisar de pausar o ambiente para liberar recursos da máquina, entre na pasta de build gerada e pare os containers:
+$ cd ~/projeto-korp/build-local
+$ docker compose down
+
+Para remover completamente os containers, redes e volumes criados pelo Docker:
+$ docker compose down --volumes --remove-orphans
