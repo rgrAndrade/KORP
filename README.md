@@ -1,7 +1,5 @@
 
 
-readme_content = """# Desafio DevOps - Server HTTP em Go com Proxy Reverso e Observabilidade
-
 Este repositório contém a solução completa para o desafio técnico de provisionamento, automação e monitoramento de uma aplicação web. O projeto foi desenhado sob a perspectiva de práticas modernas de Engenharia DevOps, eliminando processos manuais através da infraestrutura como código (IaC) e garantindo observabilidade total do ambiente.
 
 ---
@@ -29,4 +27,3 @@ A solução é composta por uma arquitetura multi-container totalmente orquestra
 
 ---
 
-## 📂 Estrutura do Projeto
